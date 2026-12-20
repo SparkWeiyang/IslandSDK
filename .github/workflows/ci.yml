@@ -1,0 +1,28 @@
+name: IslandSDK CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Run SDK unit tests
+        run: ./gradlew :island-sdk:testDebugUnitTest --no-daemon
+      - name: Build Demo APK
+        run: ./gradlew :demo:assembleDebug --no-daemon
+      - name: Upload Demo APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IslandSDK-Demo-debug
+          path: demo/build/outputs/apk/debug/*.apk

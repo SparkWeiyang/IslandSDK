@@ -23,4 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "IslandSDK"
 include(":focus-api")
 include(":island-sdk")
+include(":island-sdk-shizuku")
 include(":demo")

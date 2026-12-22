@@ -1,0 +1,40 @@
+name: IslandSDK Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Run unit tests
+        run: ./gradlew :island-sdk:testDebugUnitTest :island-sdk-shizuku:testDebugUnitTest --no-daemon
+      - name: Build release AARs, Maven Local bundle, and Demo APK
+        run: |
+          ./gradlew :focus-api:assembleRelease :island-sdk:assembleRelease :island-sdk-shizuku:assembleRelease :demo:assembleRelease --no-daemon
+          ./gradlew :focus-api:publishToMavenLocal :island-sdk:publishToMavenLocal :island-sdk-shizuku:publishToMavenLocal --no-daemon
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          mkdir -p release-assets
+          cp focus-api/build/outputs/aar/focus-api-release.aar "release-assets/focus-api-${VER}.aar"
+          cp island-sdk/build/outputs/aar/island-sdk-release.aar "release-assets/island-sdk-${VER}.aar"
+          cp island-sdk-shizuku/build/outputs/aar/island-sdk-shizuku-release.aar "release-assets/island-sdk-shizuku-${VER}.aar"
+          cp demo/build/outputs/apk/release/demo-release.apk "release-assets/IslandSDK-Demo-${TAG}.apk"
+          (cd "$HOME/.m2/repository" && zip -r "$GITHUB_WORKSPACE/release-assets/IslandSDK-maven-local-${VER}.zip" com/spark/islandsdk)
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true

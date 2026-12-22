@@ -1,0 +1,4 @@
+jdk:
+  - openjdk17
+install:
+  - ./gradlew :focus-api:publishToMavenLocal :island-sdk:publishToMavenLocal :island-sdk-shizuku:publishToMavenLocal --no-daemon

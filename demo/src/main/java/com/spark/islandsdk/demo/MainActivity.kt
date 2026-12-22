@@ -65,6 +65,9 @@ import com.spark.islandsdk.IslandRequest
 import com.spark.islandsdk.IslandScene
 import com.spark.islandsdk.IslandSdk
 import com.spark.islandsdk.direct.HyperCapability
+import com.spark.islandsdk.shizuku.IslandShizukuManager
+import com.spark.islandsdk.shizuku.ShizukuAuthResult
+import com.spark.islandsdk.shizuku.SuperIslandShizukuDelegate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -73,6 +76,7 @@ import kotlin.math.roundToInt
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SuperIslandShizukuDelegate.install(applicationContext)
         enableEdgeToEdge()
         setContent {
             val dark = isSystemInDarkTheme()
@@ -98,6 +102,9 @@ private fun IslandDemoScreen() {
     val logs by DemoEventBus.logs.collectAsState()
 
     var caps by remember { mutableStateOf(IslandSdk.probeCapabilities(context)) }
+    var shizukuEnabled by remember { mutableStateOf(SuperIslandShizukuDelegate.isInstalled()) }
+    var shizukuRunning by remember { mutableStateOf(IslandShizukuManager.isShizukuRunning(context)) }
+    var shizukuGranted by remember { mutableStateOf(IslandShizukuManager.hasPermission(context)) }
     var selectedChannel by remember { mutableStateOf(IslandChannel.AUTO) }
     var selectedScene by remember { mutableStateOf(IslandScene.PROGRESS) }
     var sessionId by remember { mutableStateOf("demo_order_01") }
@@ -112,6 +119,9 @@ private fun IslandDemoScreen() {
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         caps = IslandSdk.probeCapabilities(context)
+                        shizukuEnabled = SuperIslandShizukuDelegate.isInstalled()
+                        shizukuRunning = IslandShizukuManager.isShizukuRunning(context)
+                        shizukuGranted = IslandShizukuManager.hasPermission(context)
         DemoEventBus.append("权限", if (granted) "已授予通知权限" else "通知权限被拒绝", ok = granted)
     }
 
@@ -174,6 +184,9 @@ private fun IslandDemoScreen() {
                 actions = {
                     TextButton(onClick = {
                         caps = IslandSdk.probeCapabilities(context)
+                        shizukuEnabled = SuperIslandShizukuDelegate.isInstalled()
+                        shizukuRunning = IslandShizukuManager.isShizukuRunning(context)
+                        shizukuGranted = IslandShizukuManager.hasPermission(context)
                         DemoEventBus.append("能力探测", "已刷新设备与通道状态，推荐通道=${caps.recommendedChannel}")
                     }) {
                         Text("刷新探测")
@@ -226,6 +239,57 @@ private fun IslandDemoScreen() {
                         actionText = "焦点权限",
                         onAction = { HyperCapability.openFocusPermissionSettings(context) },
                     )
+                    CapabilityRow(
+                        title = "超级岛 Shizuku 过审（island-sdk-shizuku）",
+                        detail = when {
+                            !shizukuEnabled -> "已关闭（当前使用直发委托）"
+                            shizukuGranted -> "已授权就绪 · 保持窗口 ${SuperIslandShizukuDelegate.effectiveHoldMs(context)}ms"
+                            shizukuRunning -> "Shizuku 已运行，点击右侧申请授权"
+                            IslandShizukuManager.isManagerInstalled(context) -> "已安装 Shizuku，但服务未启动"
+                            else -> "未检测到 Shizuku（未授权时自动降级直发）"
+                        },
+                        actionText = if (shizukuGranted) "恢复网络" else "Shizuku 授权",
+                        onAction = {
+                            if (shizukuGranted) {
+                                SuperIslandShizukuDelegate.restoreIfNeeded(context)
+                                DemoEventBus.append("Shizuku", "已触发 XMSF 兜底恢复")
+                            } else {
+                                scope.launch {
+                                    val r = IslandShizukuManager.requestAuthorization(context)
+                                    shizukuRunning = IslandShizukuManager.isShizukuRunning(context)
+                                    shizukuGranted = IslandShizukuManager.hasPermission(context)
+                                    DemoEventBus.append("Shizuku", "授权结果：$r", ok = r == ShizukuAuthResult.Granted)
+                                    if (r == ShizukuAuthResult.ServiceNotRunning || r == ShizukuAuthResult.NeedManualInManager) {
+                                        IslandShizukuManager.openShizukuManager(context)
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            "启用超级岛 Shizuku 过审委托",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Switch(
+                            checked = shizukuEnabled,
+                            onCheckedChange = { checked ->
+                                shizukuEnabled = checked
+                                if (checked) {
+                                    SuperIslandShizukuDelegate.install(context)
+                                    DemoEventBus.append("Shizuku", "已挂载 SuperIslandShizukuDelegate")
+                                } else {
+                                    SuperIslandShizukuDelegate.uninstall()
+                                    DemoEventBus.append("Shizuku", "已切换回直发委托 (DIRECT)")
+                                }
+                            },
+                        )
+                    }
                     CapabilityRow(
                         title = "第二部分 · 实况蓝岛（vivo 原子岛调用）",
                         detail = when {

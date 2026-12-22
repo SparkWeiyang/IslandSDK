@@ -18,11 +18,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Run SDK unit tests
-        run: ./gradlew :island-sdk:testDebugUnitTest --no-daemon
-      - name: Build Demo APK
-        run: ./gradlew :demo:assembleDebug --no-daemon
-      - name: Upload Demo APK artifact
+        run: ./gradlew :island-sdk:testDebugUnitTest :island-sdk-shizuku:testDebugUnitTest --no-daemon
+      - name: Build release AARs and Demo APK
+        run: ./gradlew :focus-api:assembleRelease :island-sdk:assembleRelease :island-sdk-shizuku:assembleRelease :demo:assembleRelease --no-daemon
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: IslandSDK-Demo-debug
-          path: demo/build/outputs/apk/debug/*.apk
+          name: IslandSDK-artifacts
+          path: |
+            focus-api/build/outputs/aar/*.aar
+            island-sdk/build/outputs/aar/*.aar
+            island-sdk-shizuku/build/outputs/aar/*.aar
+            demo/build/outputs/apk/release/*.apk

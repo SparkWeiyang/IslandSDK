@@ -1,0 +1,6 @@
+-keep class com.spark.islandsdk.shizuku.PrivilegedServiceImpl { *; }
+-keep class com.spark.islandsdk.shizuku.IIslandPrivilegedService { *; }
+-keep class com.spark.islandsdk.shizuku.IIslandPrivilegedService$* { *; }
+-keep class com.spark.islandsdk.shizuku.IIslandLogCallback { *; }
+-keep class com.spark.islandsdk.shizuku.IIslandLogCallback$* { *; }
+-keep class rikka.shizuku.** { *; }

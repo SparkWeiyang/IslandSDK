@@ -12,13 +12,14 @@ android {
         applicationId = "com.spark.islandsdk"
         minSdk = 26
         targetSdk = 36
-        versionCode = 210
-        versionName = "2.1.0"
+        versionCode = 220
+        versionName = "2.2.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -40,6 +41,7 @@ kotlin {
 
 dependencies {
     implementation(project(":island-sdk"))
+    implementation(project(":island-sdk-shizuku"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

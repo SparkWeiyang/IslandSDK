@@ -1,1 +1,2 @@
 -keep class com.spark.islandsdk.** { *; }
+-keep class com.xzakota.hyper.notification.** { *; }

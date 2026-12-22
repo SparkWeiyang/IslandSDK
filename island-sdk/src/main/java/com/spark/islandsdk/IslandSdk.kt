@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object IslandSdk {
 
-    const val SDK_VERSION = "2.0.0"
+    const val SDK_VERSION = "2.1.0"
 
     /** 第一部分：Android 16+ Live Update 引擎直接访问入口。 */
     val liveUpdate: LiveUpdateEngine get() = LiveUpdateEngine

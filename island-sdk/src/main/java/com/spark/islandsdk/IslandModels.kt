@@ -148,7 +148,7 @@ data class IslandRequest(
 
     companion object {
         const val DEFAULT_SESSION_ID = "default"
-        const val DEFAULT_BUSINESS_TAG = "island_sdk"
+        const val DEFAULT_BUSINESS_TAG = "sdk_custom"
         const val MAX_SHORT_TEXT_LEN = 12
     }
 }

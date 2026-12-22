@@ -1,7 +1,7 @@
 package com.spark.islandsdk
 
 import com.spark.islandsdk.direct.HyperCapability
-import com.spark.islandsdk.direct.HyperFocusV3Builder
+import com.spark.islandsdk.direct.SuperIslandEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,7 +10,7 @@ import org.junit.Test
 class HyperFocusV3BuilderTest {
 
     @Test
-    fun buildsValidFocusV3JsonWithProgressAndIslandAreas() {
+    fun buildsAuthenticFocusV3JsonViaFocusApi() {
         val req = IslandRequest(
             sessionId = "dl_1",
             title = "正在下载系统更新",
@@ -22,43 +22,45 @@ class HyperFocusV3BuilderTest {
             accentColor = 0xFF2563EB.toInt(),
             enableFloat = true,
             timeoutMs = 15_000L,
-            businessTag = "demo_download",
+            businessTag = "sdk_custom",
         )
 
-        val jsonStr = HyperFocusV3Builder.buildFocusParamJson(
+        val focus = SuperIslandEngine.buildFocusV3(
             request = req,
-            sequence = 7L,
-            firstPost = true,
-            hasIconPic = true,
+            notificationId = 5241,
+            sequenceValue = 7L,
+            allowFirstFloat = true,
+            allowUpdateFloat = false,
+            appPkg = "com.spark.islandsdk",
         )
+        val jsonStr = focus.getFactoryJSON()
 
-        assertTrue(jsonStr.startsWith("{\"param_v2\":{"))
-        assertTrue(jsonStr.contains("\"business\":\"demo_download\""))
+        assertTrue(jsonStr.contains("\"business\":\"sdk_custom\""))
+        assertTrue(jsonStr.contains("\"notifyId\":\"5241\""))
         assertTrue(jsonStr.contains("\"ticker\":\"下载 65%\""))
         assertTrue(jsonStr.contains("\"sequence\":7"))
-        assertTrue(jsonStr.contains("\"timeout\":15"))
         assertTrue(jsonStr.contains("\"islandFirstFloat\":true"))
-        assertTrue(jsonStr.contains("\"progressInfo\":{\"progress\":65,\"colorProgress\":\"#2563EB\"}"))
-        assertTrue(jsonStr.contains("\"islandProperty\":1"))
-        assertTrue(jsonStr.contains("\"bigIslandArea\":{"))
-        assertTrue(jsonStr.contains("\"smallIslandArea\":{"))
-        assertTrue(jsonStr.contains("\"pic\":\"${HyperFocusV3Builder.PIC_KEY_ICON}\""))
+        assertTrue(jsonStr.contains("\"outEffectSrc\":\"glow\""))
+        assertTrue(jsonStr.contains("\"multiProgressInfo\""))
+        assertTrue(jsonStr.contains("\"chatInfo\""))
+        assertTrue(jsonStr.contains("\"param_island\""))
+        assertTrue(jsonStr.contains("\"narrowFont\":false"))
     }
 
     @Test
-    fun updatePostDisablesFirstFloatAndOmitsProgressWhenUnset() {
-        val req = IslandRequest(title = "新消息", body = "会议 \"5\" 分钟后开始\n请准时")
-        val jsonStr = HyperFocusV3Builder.buildFocusParamJson(
+    fun updatePostOmitsMultiProgressWhenUnset() {
+        val req = IslandRequest(title = "新消息", body = "会议 5 分钟后开始")
+        val focus = SuperIslandEngine.buildFocusV3(
             request = req,
-            sequence = 2L,
-            firstPost = false,
-            hasIconPic = false,
+            notificationId = 5242,
+            sequenceValue = 2L,
+            allowFirstFloat = false,
+            allowUpdateFloat = true,
         )
+        val jsonStr = focus.getFactoryJSON()
         assertTrue(jsonStr.contains("\"islandFirstFloat\":false"))
-        assertFalse(jsonStr.contains("\"progressInfo\""))
-        assertFalse(jsonStr.contains("\"picInfo\""))
-        assertTrue(jsonStr.contains("\\\"5\\\""))
-        assertTrue(jsonStr.contains("\\n"))
+        assertTrue(jsonStr.contains("\"enableFloat\":true"))
+        assertFalse(jsonStr.contains("\"multiProgressInfo\""))
     }
 
     @Test
